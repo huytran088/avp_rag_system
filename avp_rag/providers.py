@@ -37,7 +37,8 @@ def _call_anthropic(prompt: str) -> str:
     return message.content[0].text
 
 
-def _call_vllm(prompt: str) -> str:
+def _call_vllm(prompt: str, grammar: str | None = None) -> str:
+    """grammar: a GBNF grammar the output must follow (vLLM structured outputs)."""
     base_url = os.environ.get("VLLM_BASE_URL", "http://localhost:8001/v1")
     model = os.environ.get("VLLM_MODEL", "qwen3.6-27b-awq")
     api_key = os.environ.get("VLLM_API_KEY", "token-placeholder")
@@ -46,6 +47,16 @@ def _call_vllm(prompt: str) -> str:
     # unless VLLM_THINKING_MODE is explicitly set to "enabled".
     enable_thinking = os.environ.get("VLLM_ENABLE_THINKING", "false").lower() == "true"
 
+    # top_k and the thinking switch are currently only supported in the vllm provider, so we set them here to avoid issues with the anthropic provider which doesn't support them.
+    extra_body = {
+        "top_k": int(os.environ.get("VLLM_TOP_K", "20")),
+        "chat_template_kwargs": {
+            "enable_thinking": enable_thinking,
+        },
+    }
+    if grammar is not None:
+        extra_body["structured_outputs"] = {"grammar": grammar}
+
     client = openai.OpenAI(base_url=base_url, api_key=api_key)
     response = client.chat.completions.create(
         model=model,
@@ -53,13 +64,7 @@ def _call_vllm(prompt: str) -> str:
         temperature=float(os.environ.get("VLLM_TEMPERATURE", "0.6")),
         top_p=float(os.environ.get("VLLM_TOP_P", "0.95")),
         messages=[{"role": "user", "content": prompt}],
-        # top_k and the thinking switch are currently only supported in the vllm provider, so we set them here to avoid issues with the anthropic provider which doesn't support them.
-        extra_body={
-            "top_k": int(os.environ.get("VLLM_TOP_K", "20")),
-            "chat_template_kwargs": {
-                "enable_thinking": enable_thinking,
-            },
-        },
+        extra_body=extra_body,
     )
     result = response.choices[0].message.content or ""
     if not enable_thinking:

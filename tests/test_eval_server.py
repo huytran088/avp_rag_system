@@ -107,7 +107,7 @@ def test_generate_with_grammar_constrains_vllm():
     env = {"LLM_PROVIDER": "vllm", "VLLM_BASE_URL": "http://x/v1", "VLLM_MODEL": "m"}
     with (
         patch("avp_rag.retrieve._retriever", mock_retriever),
-        patch("evals.server.openai.OpenAI", return_value=client),
+        patch("avp_rag.providers.openai.OpenAI", return_value=client),
         patch.dict(os.environ, env),
     ):
         from evals.server import GRAMMAR, app
@@ -125,3 +125,41 @@ def test_grammar_needs_the_vllm_provider(eval_client):
     c, _, _ = eval_client
     r = c.post("/generate", json={"query": "q", "grammar": True})
     assert r.status_code == 400
+
+
+def _vllm_requests(thinking):
+    """The chat.completions kwargs sent for grammar=false, then grammar=true."""
+    mock_retriever = MagicMock()
+    mock_retriever.retrieve.return_value = MOCK_RETRIEVE_RESULT
+    client = MagicMock()
+    client.chat.completions.create.return_value.choices = [
+        MagicMock(message=MagicMock(content="result = 1\n"))
+    ]
+    env = {"LLM_PROVIDER": "vllm", "VLLM_BASE_URL": "http://x/v1", "VLLM_MODEL": "m"}
+    if thinking is not None:
+        env["VLLM_ENABLE_THINKING"] = thinking
+    with (
+        patch("avp_rag.retrieve._retriever", mock_retriever),
+        patch("avp_rag.providers.openai.OpenAI", return_value=client),
+        patch.dict(os.environ, env),
+    ):
+        if thinking is None:
+            os.environ.pop("VLLM_ENABLE_THINKING", None)  # patch.dict restores it
+        from evals.server import app
+
+        with TestClient(app) as c:
+            for grammar in (False, True):
+                assert c.post("/generate", json={"query": "q", "grammar": grammar}).status_code == 200
+    return [call.kwargs for call in client.chat.completions.create.call_args_list]
+
+
+@pytest.mark.parametrize("thinking", [None, "false", "true"])
+def test_grammar_is_the_only_request_difference(thinking):
+    """The grammar A/B must not also change thinking mode or sampling."""
+    from evals.server import GRAMMAR
+
+    plain, constrained = _vllm_requests(thinking)
+    assert constrained["extra_body"].pop("structured_outputs") == {"grammar": GRAMMAR}
+    assert constrained == plain
+    assert plain["extra_body"]["chat_template_kwargs"] == {"enable_thinking": thinking == "true"}
+

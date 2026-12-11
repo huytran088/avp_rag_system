@@ -17,8 +17,6 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-import openai
-
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -53,26 +51,12 @@ def call_llm(prompt: str) -> str:
 def call_vllm_with_grammar(prompt: str) -> str:
     """providers._call_vllm's request, constrained to the AVP grammar.
 
-    vLLM's structured outputs (xgrammar backend) only allow tokens that keep
-    the output inside the grammar, so it can't produce a syntax error, short
-    of running out of tokens.
+    The grammar is the only difference from the unconstrained request (same
+    sampling and thinking settings). vLLM's structured outputs (xgrammar
+    backend) only allow tokens that keep the output inside the grammar, so it
+    can't produce a syntax error, short of running out of tokens.
     """
-    client = openai.OpenAI(
-        base_url=os.environ.get("VLLM_BASE_URL", "http://localhost:8001/v1"),
-        api_key=os.environ.get("VLLM_API_KEY", "token-placeholder"),
-    )
-    response = client.chat.completions.create(
-        model=os.environ.get("VLLM_MODEL", "qwen3.6-27b-awq"),
-        max_tokens=int(os.environ.get("VLLM_MAX_TOKENS", "1024")),
-        temperature=float(os.environ.get("VLLM_TEMPERATURE", "0.6")),
-        top_p=float(os.environ.get("VLLM_TOP_P", "0.95")),
-        messages=[{"role": "user", "content": prompt}],
-        extra_body={
-            "top_k": int(os.environ.get("VLLM_TOP_K", "20")),
-            "structured_outputs": {"grammar": GRAMMAR},
-        },
-    )
-    return response.choices[0].message.content or ""
+    return providers._call_vllm(prompt, grammar=GRAMMAR)
 
 
 def _model_info() -> dict:
