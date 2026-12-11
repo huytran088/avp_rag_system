@@ -34,8 +34,10 @@ Go to your Space's **Settings**:
 
 | Name | Type | Value |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Secret | Your Anthropic API key |
-| `LLM_PROVIDER` | Variable | `anthropic` |
+| `HF_TOKEN` | Secret | Token billed for HF Inference Providers |
+| `GEMINI_API_KEY` | Secret | Fallback provider key |
+| `LLM_PROVIDER` | Variable | `hf` |
+| `LLM_FALLBACK_PROVIDER` | Variable | `gemini` |
 | `CORS_ORIGINS` | Variable | `https://huytran088.github.io` |
 
 After setup, push any commit to `main` — both workflows trigger automatically.
@@ -183,7 +185,7 @@ For teams who want a single-container deployment that serves both frontend and A
 
 ```bash
 cp .env.example .env
-# Set ANTHROPIC_API_KEY or vLLM env vars in .env
+# Set LLM_PROVIDER and its key (e.g. gemini + GEMINI_API_KEY), or the vLLM env vars, in .env
 docker compose up --build
 ```
 
@@ -221,7 +223,7 @@ The `data/` directory is volume-mounted so you can add `.avp` files and re-inges
 - Check Space build logs on huggingface.co
 
 **503 "provider is not configured":**
-- `LLM_PROVIDER=anthropic` requires `ANTHROPIC_API_KEY` in HF Space secrets
+- `LLM_PROVIDER=hf` requires `HF_TOKEN` in HF Space secrets; `gemini` (also the default when `LLM_PROVIDER` is unset) requires `GEMINI_API_KEY`
 - `LLM_PROVIDER=vllm` requires `VLLM_BASE_URL` to point to a running server
 
 **Ollama: "model not found":**
