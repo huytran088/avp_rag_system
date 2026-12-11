@@ -37,6 +37,15 @@ def _call_anthropic(prompt: str) -> str:
     return message.content[0].text
 
 
+def request_temperature(provider: str) -> float | None:
+    """The temperature a provider's request sends; None if it sends none."""
+    if provider == "vllm":
+        return float(os.environ.get("VLLM_TEMPERATURE", "0.6"))
+    if provider in ("hf", "gemini"):
+        return float(os.environ.get("LLM_TEMPERATURE", "0.6"))
+    return None  # _call_anthropic leaves it to the API default
+
+
 def _call_vllm(prompt: str, grammar: str | None = None) -> str:
     """grammar: a GBNF grammar the output must follow (vLLM structured outputs)."""
     base_url = os.environ.get("VLLM_BASE_URL", "http://localhost:8001/v1")
@@ -61,7 +70,7 @@ def _call_vllm(prompt: str, grammar: str | None = None) -> str:
     response = client.chat.completions.create(
         model=model,
         max_tokens=int(os.environ.get("VLLM_MAX_TOKENS", "1024")),
-        temperature=float(os.environ.get("VLLM_TEMPERATURE", "0.6")),
+        temperature=request_temperature("vllm"),
         top_p=float(os.environ.get("VLLM_TOP_P", "0.95")),
         messages=[{"role": "user", "content": prompt}],
         extra_body=extra_body,
@@ -85,7 +94,7 @@ def _openai_chat(base_url: str, api_key: str, model: str, prompt: str) -> str:
     response = client.chat.completions.create(
         model=model,
         max_tokens=int(os.environ.get("LLM_MAX_TOKENS", "1024")),
-        temperature=float(os.environ.get("LLM_TEMPERATURE", "0.6")),
+        temperature=request_temperature("gemini"),
         messages=[{"role": "user", "content": prompt}],
     )
     return strip_thinking(response.choices[0].message.content or "")

@@ -34,7 +34,6 @@ _MODEL_ENV = {
     "hf": ("HF_MODEL", providers.DEFAULT_HF_MODEL),
     "gemini": ("GEMINI_MODEL", providers.DEFAULT_GEMINI_MODEL),
 }
-_TEMPERATURE_ENV = {"vllm": "VLLM_TEMPERATURE"}
 
 # Pseudocode.g4 as GBNF, for the constrained-decoding experiment
 GRAMMAR = Path(__file__).with_name("avp.gbnf").read_text()
@@ -62,11 +61,11 @@ def call_vllm_with_grammar(prompt: str) -> str:
 def _model_info() -> dict:
     name = providers.get_provider_name()
     env, default = _MODEL_ENV.get(name, ("", ""))
-    temp_env = _TEMPERATURE_ENV.get(name, "LLM_TEMPERATURE")
     return {
         "provider": name,
         "model": os.environ.get(env, default) if env else "",
-        "temperature": float(os.environ.get(temp_env, "0.6")),
+        # What the request sent; None when it sends none (anthropic: API default)
+        "temperature": providers.request_temperature(name),
     }
 
 

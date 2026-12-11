@@ -163,3 +163,30 @@ def test_grammar_is_the_only_request_difference(thinking):
     assert constrained == plain
     assert plain["extra_body"]["chat_template_kwargs"] == {"enable_thinking": thinking == "true"}
 
+
+def _reported_temperature(env):
+    mock_retriever = MagicMock()
+    mock_retriever.retrieve.return_value = MOCK_RETRIEVE_RESULT
+    with (
+        patch("avp_rag.retrieve._retriever", mock_retriever),
+        patch("evals.server.call_llm", MagicMock(return_value="x = 1\n")),
+        patch.dict(os.environ, env),
+    ):
+        from evals.server import app
+
+        with TestClient(app) as c:
+            return c.post("/generate", json={"query": "q"}).json()["temperature"]
+
+
+def test_anthropic_temperature_is_reported_as_unspecified():
+    """_call_anthropic sends no temperature, so none may be recorded."""
+    env = {"LLM_PROVIDER": "anthropic", "ANTHROPIC_API_KEY": "fake", "LLM_TEMPERATURE": "0.2"}
+    assert _reported_temperature(env) is None
+
+
+@pytest.mark.parametrize(
+    ("provider", "env_var"),
+    [("gemini", "LLM_TEMPERATURE"), ("hf", "LLM_TEMPERATURE"), ("vllm", "VLLM_TEMPERATURE")],
+)
+def test_reported_temperature_is_the_one_sent(provider, env_var):
+    assert _reported_temperature({"LLM_PROVIDER": provider, env_var: "0.2"}) == 0.2
