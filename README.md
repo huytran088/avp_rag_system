@@ -130,7 +130,7 @@ cp .env.example .env
 
 | Variable | Default (in code) | Description |
 |---|---|---|
-| `LLM_PROVIDER` | `anthropic` | Active provider: `anthropic`, `vllm`, `hf` or `gemini` |
+| `LLM_PROVIDER` | `gemini` | Active provider: `anthropic`, `vllm`, `hf` or `gemini` |
 | `LLM_FALLBACK_PROVIDER` | *(empty)* | Provider tried if the primary raises |
 | `ANTHROPIC_API_KEY` | — | Required for `anthropic` |
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-20250514` | Anthropic model |

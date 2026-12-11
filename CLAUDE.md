@@ -58,7 +58,7 @@ cd frontend && npm run test:e2e
 uv run pytest tests/ -v
 ```
 
-**Docker (Anthropic-only):**
+**Docker (hosted provider, no GPU; Gemini unless `LLM_PROVIDER` is set):**
 
 ```bash
 docker compose up --build
@@ -98,7 +98,7 @@ All backend logic lives in the `avp_rag` package; `api/` imports from it.
 - `_call_vllm()`: vLLM or Ollama via `openai` SDK (OpenAI-compatible API)
 - `_call_hf()` / `_call_gemini()`: hosted, cheap inference via `_openai_chat()` — HF Inference Providers router (`HF_TOKEN`, `HF_MODEL`, default `Qwen/Qwen3-Coder-30B-A3B-Instruct:cheapest`) and Gemini's OpenAI-compatible endpoint (`GEMINI_API_KEY`, `GEMINI_MODEL`). The HF Space uses `LLM_PROVIDER=hf`, `LLM_FALLBACK_PROVIDER=gemini`
 - `is_provider_configured()` / `get_provider_name()`: Used by API routes and CLI
-- Controlled by env vars: `LLM_PROVIDER`, `LLM_FALLBACK_PROVIDER`
+- Controlled by env vars: `LLM_PROVIDER` (default `gemini`), `LLM_FALLBACK_PROVIDER`
 
 ### REST API (`api/`)
 

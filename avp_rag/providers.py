@@ -140,7 +140,7 @@ def _get_provider_fn(name: str) -> Callable[[str], str]:
 
 
 def get_provider_name() -> str:
-    return os.environ.get("LLM_PROVIDER", "anthropic")
+    return os.environ.get("LLM_PROVIDER", "gemini")
 
 
 def is_provider_configured() -> bool:
